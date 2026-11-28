@@ -62,7 +62,7 @@ library
     import:           warnings
 
     -- Modules exported by the library.
-    exposed-modules:  Board
+    exposed-modules:  Board, Rules
 
     -- Modules included in this library but not exported.
     -- other-modules:
