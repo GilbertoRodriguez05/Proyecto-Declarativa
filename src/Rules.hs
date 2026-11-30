@@ -1,5 +1,7 @@
 module Rules
   ( Move(..)
+  , GameStatus(..)
+  , gameStatus
   , forwardRowDelta
   , promotePiece
   , reachedPromotionRow
@@ -20,6 +22,17 @@ data Move = Move
   , toCoord   :: Coord
   , captures  :: [Coord]
   } deriving (Eq, Show)
+
+data GameStatus
+  = InProgress
+  | Won Player
+  deriving (Eq, Show)
+
+gameStatus :: Board -> Player -> GameStatus
+gameStatus b currentPlayer =
+  if null (legalMoves b currentPlayer)
+    then Won (opponentOf currentPlayer)
+    else InProgress
 
 forwardRowDelta :: Player -> Int
 forwardRowDelta White = -1
