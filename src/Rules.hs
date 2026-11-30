@@ -5,6 +5,7 @@ module Rules
   , simpleMovesFor
   , captureMovesFor
   , legalMovesForPiece
+  , isCapture
   , legalMoves
   , applyMove
   ) where
@@ -74,9 +75,15 @@ legalMovesForPiece :: Board -> Coord -> Piece -> [Move]
 legalMovesForPiece b coord piece =
   captureMovesFor b coord piece ++ simpleMovesFor b coord piece
 
+isCapture :: Move -> Bool
+isCapture m = not (null (captures m))
+
 legalMoves :: Board -> Player -> [Move]
 legalMoves b p =
-  concatMap (\(coord, piece) -> legalMovesForPiece b coord piece) (piecesOf b p)
+  let candidates = concatMap (\(coord, piece) -> legalMovesForPiece b coord piece) (piecesOf b p)
+  in if any isCapture candidates
+       then filter isCapture candidates
+       else candidates
 
 applyMove :: Board -> Move -> Board
 applyMove b (Move from to caps) =
