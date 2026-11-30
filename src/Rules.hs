@@ -42,34 +42,63 @@ hasOpponentAt b p coord =
 
 simpleMovesFor :: Board -> Coord -> Piece -> [Move]
 simpleMovesFor b coord@(r, c) (Piece p rk) =
-  [ Move coord target []
-  | dr <- drs
-  , dc <- [-1, 1]
-  , let target = (r + dr, c + dc)
-  , inBounds target
-  , isEmptySquare b target
-  ]
-  where
-    drs = case rk of
-      King   -> [-1, 1]
-      Normal -> [forwardRowDelta p]
+  case rk of
+    King ->
+      concat
+        [ kingSimpleFrom b coord coord (dr, dc)
+        | dr <- [-1, 1]
+        , dc <- [-1, 1]
+        ]
+    Normal ->
+      [ Move coord target []
+      | dr <- [forwardRowDelta p]
+      , dc <- [-1, 1]
+      , let target = (r + dr, c + dc)
+      , inBounds target
+      , isEmptySquare b target
+      ]
 
 captureMovesFor :: Board -> Coord -> Piece -> [Move]
 captureMovesFor b coord@(r, c) (Piece p rk) =
-  [ Move coord landing [mid]
-  | dr <- drs
-  , dc <- [-1, 1]
-  , let mid     = (r + dr, c + dc)
-  , let landing = (r + 2 * dr, c + 2 * dc)
-  , inBounds mid
-  , hasOpponentAt b p mid
-  , inBounds landing
-  , isEmptySquare b landing
-  ]
+  case rk of
+    King ->
+      concat
+        [ kingCaptureFrom b coord p coord (dr, dc)
+        | dr <- [-1, 1]
+        , dc <- [-1, 1]
+        ]
+    Normal ->
+      [ Move coord landing [mid]
+      | dr <- [forwardRowDelta p]
+      , dc <- [-1, 1]
+      , let mid     = (r + dr, c + dc)
+      , let landing = (r + 2 * dr, c + 2 * dc)
+      , inBounds mid
+      , hasOpponentAt b p mid
+      , inBounds landing
+      , isEmptySquare b landing
+      ]
+
+kingSimpleFrom :: Board -> Coord -> Coord -> (Int, Int) -> [Move]
+kingSimpleFrom b origin curr dir@(dr, dc)
+  | not (inBounds next) || not (isEmptySquare b next) = []
+  | otherwise = Move origin next [] : kingSimpleFrom b origin next dir
   where
-    drs = case rk of
-      King   -> [-1, 1]
-      Normal -> [forwardRowDelta p]
+    next = (fst curr + dr, snd curr + dc)
+
+kingCaptureFrom :: Board -> Coord -> Player -> Coord -> (Int, Int) -> [Move]
+kingCaptureFrom b origin p curr dir@(dr, dc)
+  | not (inBounds next) = []
+  | isEmptySquare b next = kingCaptureFrom b origin p next dir
+  | hasOpponentAt b p next = landingsFrom next
+  | otherwise = []
+  where
+    next = (fst curr + dr, snd curr + dc)
+    landingsFrom afterEnemy =
+      let after = (fst afterEnemy + dr, snd afterEnemy + dc)
+      in if inBounds after && isEmptySquare b after
+           then Move origin after [next] : landingsFrom after
+           else []
 
 legalMovesForPiece :: Board -> Coord -> Piece -> [Move]
 legalMovesForPiece b coord piece =
