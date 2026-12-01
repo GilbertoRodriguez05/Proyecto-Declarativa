@@ -62,7 +62,7 @@ library
     import:           warnings
 
     -- Modules exported by the library.
-    exposed-modules:  MyLib
+    exposed-modules:  Board, Rules, UI
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -123,9 +123,11 @@ test-suite Proyecto-Declarativa-test
     hs-source-dirs:   test
 
     -- The entrypoint to the test suite.
-    main-is:          Main.hs
+    main-is:          Spec.hs
 
     -- Test dependencies.
     build-depends:
         base ^>=4.20.2.0,
-        Proyecto-Declarativa
+        Proyecto-Declarativa,
+        HUnit,
+        QuickCheck
