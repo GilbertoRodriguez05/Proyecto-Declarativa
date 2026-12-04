@@ -62,7 +62,7 @@ library
     import:           warnings
 
     -- Modules exported by the library.
-    exposed-modules:  Board, Rules, UI
+    exposed-modules:  Board, Rules, UI, AI
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -71,7 +71,9 @@ library
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    base ^>=4.20.2.0
+    build-depends:    
+        base ^>=4.20.2.0,
+        random
 
     -- Directories containing source files.
     hs-source-dirs:   src
