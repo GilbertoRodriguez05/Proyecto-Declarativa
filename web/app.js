@@ -114,6 +114,13 @@ async function handleSquareClick(r, c) {
   if (state.busy || !state.game) return;
   if (state.game.status && state.game.status.tag === "Won") return;
 
+  // Evitar enviar clics si en modo VsIA no es el turno del humano
+  const isVsAI = els.modeSelect.value === "VsAIDTO";
+  if (isVsAI && state.game.currentPlayer !== els.sideSelect.value) {
+    setError("Espera a que la IA termine su turno.");
+    return;
+  }
+
   const clicked = [r, c];
   const selectedMoves = getSelectedMoves();
   const chosenMove = selectedMoves.find((m) => sameCoord(m.toCoord, clicked));
@@ -124,20 +131,24 @@ async function handleSquareClick(r, c) {
   }
 
   const sq = state.game.board[r][c];
-  const hasLegalFromHere = (state.game.legalMoves || []).some((m) =>
-    sameCoord(m.fromCoord, clicked)
-  );
+  const allLegal = state.game.legalMoves || [];
+  const hasLegalFromHere = allLegal.some((m) => sameCoord(m.fromCoord, clicked));
 
-  if (
-    sq &&
-    sq.tag === "Occupied" &&
-    sq.piece &&
-    sq.piece.owner === state.game.currentPlayer &&
-    hasLegalFromHere
-  ) {
-    state.selectedCoord = clicked;
-    setError("");
-    renderBoard();
+  if (sq && sq.tag === "Occupied" && sq.piece && sq.piece.owner === state.game.currentPlayer) {
+    if (hasLegalFromHere) {
+      state.selectedCoord = clicked;
+      setError("");
+      renderBoard();
+    } else {
+      state.selectedCoord = null;
+      const mustCapture = allLegal.some((m) => Array.isArray(m.captures) && m.captures.length > 0);
+      setError(
+        mustCapture
+          ? "Captura obligatoria: debes mover una pieza que pueda capturar."
+          : "Esa pieza no tiene movimientos legales disponibles."
+      );
+      renderBoard();
+    }
   } else {
     state.selectedCoord = null;
     renderBoard();
@@ -147,6 +158,9 @@ async function handleSquareClick(r, c) {
 async function sendMove(fromCoord, toCoord) {
   state.busy = true;
   setError("");
+  if (els.modeSelect.value === "VsAIDTO") {
+    els.statusText.textContent = "Pensando jugada de la IA...";
+  }
   try {
     const res = await fetch("/api/move", {
       method: "POST",
@@ -156,6 +170,7 @@ async function sendMove(fromCoord, toCoord) {
     const data = await res.json();
     if (!res.ok) {
       setError(data.error || "Movimiento no válido");
+      updateStatusBanner();
       return;
     }
     state.game = data;
@@ -164,6 +179,7 @@ async function sendMove(fromCoord, toCoord) {
     renderBoard();
   } catch (err) {
     setError("Error de conexión con el servidor");
+    updateStatusBanner();
   } finally {
     state.busy = false;
   }
