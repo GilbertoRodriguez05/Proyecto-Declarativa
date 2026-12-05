@@ -67,6 +67,16 @@ function renderBoard() {
 
   const selectedMoves = getSelectedMoves();
   const lastMove = g.lastMove || null;
+  const allLegal = g.legalMoves || [];
+
+  const isVsAI = els.modeSelect.value === "VsAIDTO";
+  const isHumanTurn =
+    (!g.status || g.status.tag !== "Won") &&
+    (!isVsAI || g.currentPlayer === els.sideSelect.value);
+
+  const captureMoves = isHumanTurn
+    ? allLegal.filter((m) => Array.isArray(m.captures) && m.captures.length > 0)
+    : [];
 
   g.board.forEach((row, r) => {
     row.forEach((sq, c) => {
@@ -82,6 +92,11 @@ function renderBoard() {
         (sameCoord(lastMove.fromCoord, coord) || sameCoord(lastMove.toCoord, coord))
       ) {
         sqEl.classList.add("last-move");
+      }
+
+      const canCaptureFromHere = captureMoves.some((m) => sameCoord(m.fromCoord, coord));
+      if (canCaptureFromHere && !sameCoord(state.selectedCoord, coord)) {
+        sqEl.classList.add("must-capture");
       }
 
       if (sameCoord(state.selectedCoord, coord)) {
