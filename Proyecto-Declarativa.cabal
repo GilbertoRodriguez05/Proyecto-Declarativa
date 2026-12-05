@@ -110,6 +110,7 @@ executable Proyecto-Declarativa
 executable damas-web
     import:           warnings
     main-is:          WebMain.hs
+    ghc-options:      -threaded -rtsopts
     build-depends:
         base ^>=4.20.2.0,
         Proyecto-Declarativa,
