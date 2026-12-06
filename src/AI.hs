@@ -8,6 +8,7 @@ module AI
 import Board
 import Rules
 import System.Random(randomRIO)
+import Data.List (foldl', partition)
 
 pieceValue :: Rank -> Int
 pieceValue Normal = 100
@@ -16,6 +17,11 @@ pieceValue King   = 180
 scoreForPlayer :: Board -> Player -> Int
 scoreForPlayer b p =
   sum [ pieceValue (rank pc) | (_, pc) <- piecesOf b p ]
+
+orderMoves :: [Move] -> [Move]
+orderMoves ms =
+  let (caps, nonCaps) = partition isCapture ms
+  in caps ++ nonCaps
 
 evaluate :: Board -> Player -> Int
 evaluate b p =
@@ -38,42 +44,47 @@ greedyMove b p =
 
 alphaBeta :: Board -> Player -> Player -> Int -> Int -> Int -> Int
 alphaBeta b rootPlayer currentPlayer depth alpha beta
-  | depth == 0 || null moves = evaluate b rootPlayer
-  | currentPlayer == rootPlayer = maximize moves alpha
-  | otherwise                   = minimize moves beta
+  | depth <= 0 || null moves = evaluate b rootPlayer
+  | currentPlayer == rootPlayer = maximize orderedMoves alpha alpha
+  | otherwise                   = minimize orderedMoves beta beta
   where
-    moves = legalMoves b currentPlayer
-    nextPlayer = opponentOf currentPlayer
+    moves        = legalMoves b currentPlayer
+    orderedMoves = orderMoves moves
+    nextPlayer   = opponentOf currentPlayer
 
-    maximize [] bestSoFar = bestSoFar
-    maximize (m:ms) bestSoFar =
-      let val     = alphaBeta (applyMove b m) rootPlayer nextPlayer (depth - 1) newAlpha beta
-          newBest = max bestSoFar val
-          newAlpha = max alpha newBest
-      in if beta <= newAlpha
-           then newBest
-           else maximize ms newBest
+    maximize [] _ bestSoFar = bestSoFar
+    maximize (m:ms) a bestSoFar =
+      let val      = alphaBeta (applyMove b m) rootPlayer nextPlayer (depth - 1) a beta
+          newBest  = max bestSoFar val
+          newAlpha = max a newBest
+      in newBest `seq` newAlpha `seq`
+           if beta <= newAlpha
+             then newBest
+             else maximize ms newAlpha newBest
 
-    minimize [] bestSoFar = bestSoFar
-    minimize (m:ms) bestSoFar =
-      let val     = alphaBeta (applyMove b m) rootPlayer nextPlayer (depth - 1) alpha newBeta
+    minimize [] _ bestSoFar = bestSoFar
+    minimize (m:ms) bBound bestSoFar =
+      let val     = alphaBeta (applyMove b m) rootPlayer nextPlayer (depth - 1) alpha bBound
           newBest = min bestSoFar val
-          newBeta = min beta newBest
-      in if newBeta <= alpha
-           then newBest
-           else minimize ms newBest
+          newBeta = min bBound newBest
+      in newBest `seq` newBeta `seq`
+           if newBeta <= alpha
+             then newBest
+             else minimize ms newBeta newBest
 
 minimaxMove :: Int -> Board -> Player -> Maybe Move
 minimaxMove depth b p =
-  case legalMoves b p of
-    [] -> Nothing
-    (m:ms) -> Just (snd (foldl step (evalMove m, m) ms))
+  case orderMoves (legalMoves b p) of
+    []     -> Nothing
+    (m0:ms) ->
+      let firstScore = alphaBeta (applyMove b m0) p (opponentOf p) (depth - 1) (-inf) inf
+          (_, bestMove) = foldl' step (firstScore, m0) ms
+      in Just bestMove
   where
     inf = 1000000
-    evalMove mv = alphaBeta (applyMove b mv) p (opponentOf p) (depth - 1) (-inf) inf
-    step (bestScore, bestM) mv =
-      let score = evalMove mv
-      in if score > bestScore then (score, mv) else (bestScore, bestM)
+    step (bestScore, bestM) m =
+      let score = alphaBeta (applyMove b m) p (opponentOf p) (depth - 1) (-inf) inf
+      in score `seq` if score > bestScore then (score, m) else (bestScore, bestM)
 
 randomMove :: Board -> Player -> IO (Maybe Move)
 randomMove b p =

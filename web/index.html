@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Damas Españolas — Haskell Web</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Damas Españolas</h1>
+      <p class="subtitle">Motor en Haskell + Interfaz Web</p>
+    </header>
+
+    <section class="controls" aria-label="Configuración de partida">
+      <div class="control-group">
+        <label for="mode-select">Modo</label>
+        <select id="mode-select">
+          <option value="TwoPlayersDTO">2 Jugadores</option>
+          <option value="VsAIDTO" selected>Jugador vs IA</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="side-group">
+        <label for="side-select">Tu bando</label>
+        <select id="side-select">
+          <option value="White" selected>Blancas (inician)</option>
+          <option value="Black">Negras</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="strategy-group">
+        <label for="strategy-select">Estrategia IA</label>
+        <select id="strategy-select">
+          <option value="RandomDTO">Random</option>
+          <option value="GreedyDTO" selected>Greedy</option>
+          <option value="MinimaxDTO">Minimax</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="depth-group">
+        <label for="depth-input">Profundidad</label>
+        <input id="depth-input" type="number" min="1" max="8" value="3" />
+      </div>
+
+      <div class="control-group actions">
+        <button id="new-game-btn" type="button">Nueva partida</button>
+      </div>
+    </section>
+
+    <section class="status-bar" aria-live="polite">
+      <div id="status-text">Cargando partida...</div>
+      <div id="error-text" class="error-text" role="alert"></div>
+    </section>
+
+    <section class="board-wrapper">
+      <div id="board" class="board" role="grid" aria-label="Tablero de damas 8 por 8"></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
